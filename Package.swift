@@ -10,7 +10,7 @@ let package = Package(
         .executable(name: "ccu", targets: ["ccu"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
     ],
     targets: [
         // Pure-Foundation core: account index + credentials + usage fetching +
