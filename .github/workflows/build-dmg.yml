@@ -3,7 +3,6 @@ name: Release
 on:
   push:
     branches: [main]
-    # Skip doc-only churn so we don't cut a release for a README tweak.
     paths-ignore:
       - '**/*.md'
   workflow_dispatch: {}
@@ -33,9 +32,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Find the highest existing v1.<N> tag and bump by 1. If none exist
-          # (fresh start), begin at 1. Old date-based tags from the previous
-          # scheme are ignored — they stay as historical artifacts.
           PRIOR=$(gh release list --limit 100 --json tagName \
             | jq -r '.[].tagName' \
             | grep -E '^v1\.[0-9]+$' \
@@ -73,8 +69,6 @@ jobs:
           }
           SWIFT
           swift build -c release --product ccu
-          # Tar the binary from the repo root so the archive contains a bare
-          # `ccu` entry. -C changes dir for tar only — no cd dance to undo.
           tar czf ccu.tar.gz -C .build/release ccu
           echo "=== verifying ccu.tar.gz ==="
           ls -la ccu.tar.gz
@@ -102,17 +96,12 @@ jobs:
           \`\`\`
           Then run \`ccu --version\` and \`ccu login <name>\`."
 
-          # 1) Update the rolling "latest" release (rebuilt every push so the
-          #    /releases/latest/download/ URLs always point at the newest build).
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh release create latest Claude-Usage.dmg ccu.tar.gz \
             --title "Latest build (v$VERSION)" \
             --notes "$NOTES" \
             --latest
 
-          # 2) Also publish a tagged release so old builds are kept forever
-          #    and downloadable by version. Use the version as the tag so
-          #    `ccu update` can point at a specific one if needed.
           gh release create "v$VERSION" Claude-Usage.dmg ccu.tar.gz \
             --title "Build v$VERSION" \
             --notes "$NOTES" \
